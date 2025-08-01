@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stories - Share Your Moments</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="app">
+        <header class="app-header">
+            <h1 class="app-title">Stories</h1>
+            <p class="app-subtitle">Share your moments</p>
+        </header>
+
+        <main class="stories-container">
+            <div class="stories-list" id="storiesList">
+                <!-- Add Story Button -->
+                <div class="story-item add-story" id="addStoryBtn">
+                    <div class="story-avatar add-avatar">
+                        <svg class="plus-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <line x1="12" y1="5" x2="12" y2="19"></line>
+                            <line x1="5" y1="12" x2="19" y2="12"></line>
+                        </svg>
+                    </div>
+                    <span class="story-label">Your Story</span>
+                </div>
+            </div>
+        </main>
+
+        <!-- Story Viewer Modal -->
+        <div class="story-viewer" id="storyViewer">
+            <div class="story-viewer-header">
+                <div class="progress-container" id="progressContainer">
+                    <!-- Progress bars will be added dynamically -->
+                </div>
+                <div class="story-info">
+                    <div class="story-user-avatar"></div>
+                    <div class="story-user-info">
+                        <span class="story-username">Your Story</span>
+                        <span class="story-time" id="storyTime"></span>
+                    </div>
+                    <button class="close-btn" id="closeViewer">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <line x1="18" y1="6" x2="6" y2="18"></line>
+                            <line x1="6" y1="6" x2="18" y2="18"></line>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+            <div class="story-content">
+                <img class="story-image" id="storyImage" alt="Story">
+                <div class="story-navigation">
+                    <div class="nav-area nav-prev" id="navPrev"></div>
+                    <div class="nav-area nav-next" id="navNext"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- File Input (Hidden) -->
+        <input type="file" id="fileInput" accept="image/*" style="display: none;">
+    </div>
+
+    <script src="utils.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>

@@ -1,0 +1,249 @@
+           if (!file) return;
+                
+                try {
+                    ImageUtils.validateImageFile(file);
+                    this.showLoadingState();
+                    
+                    const resizedImage = await ImageUtils.resizeImage(file);
+                    const story = StorageUtils.saveStory(resizedImage);
+                    
+                    this.stories.push(story);
+                    this.renderStories();
+                    
+                    event.target.value = '';
+                    this.showNotification('Story added successfully!', 'success');
+                    
+                } catch (error) {
+                    console.error('Error adding story:', error);
+                    this.showNotification(error.message, 'error');
+                } finally {
+                    this.hideLoadingState();
+                }
+            }
+            
+            showLoadingState() {
+                this.isUploading = true;
+                const addBtn = this.elements.addStoryBtn;
+                const avatar = addBtn.querySelector('.story-avatar');
+                const label = addBtn.querySelector('.story-label');
+                
+                avatar.innerHTML = '<div class="loading-spinner"></div>';
+                label.textContent = 'Adding...';
+            }
+            
+            hideLoadingState() {
+                this.isUploading = false;
+                const addBtn = this.elements.addStoryBtn;
+                const avatar = addBtn.querySelector('.story-avatar');
+                const label = addBtn.querySelector('.story-label');
+                
+                avatar.innerHTML = `
+                    <svg class="plus-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="12" y1="5" x2="12" y2="19"></line>
+                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                    </svg>
+                `;
+                label.textContent = 'Your Story';
+            }
+            
+            loadStories() {
+                this.stories = StorageUtils.getStories();
+                this.renderStories();
+            }
+            
+            renderStories() {
+                const existingStories = this.elements.storiesList.querySelectorAll('.story-item:not(.add-story)');
+                existingStories.forEach(story => story.remove());
+                
+                this.stories.forEach((story, index) => {
+                    const storyElement = this.createStoryElement(story, index);
+                    this.elements.storiesList.appendChild(storyElement);
+                });
+            }
+            
+            createStoryElement(story, index) {
+                const storyDiv = document.createElement('div');
+                storyDiv.className = 'story-item';
+                storyDiv.innerHTML = `
+                    <div class="story-avatar has-story new-story">
+                        <img src="${story.image}" alt="Story ${index + 1}">
+                    </div>
+                    <span class="story-label">${TimeUtils.formatRelativeTime(story.timestamp)}</span>
+                `;
+                
+                storyDiv.addEventListener('click', () => {
+                    this.openStoryViewer(index);
+                });
+                
+                setTimeout(() => {
+                    storyDiv.querySelector('.story-avatar').classList.remove('new-story');
+                }, 3000);
+                
+                return storyDiv;
+            }
+            
+            openStoryViewer(storyIndex) {
+                this.currentStoryIndex = storyIndex;
+                this.isViewerOpen = true;
+                
+                this.elements.storyViewer.classList.add('active');
+                document.body.style.overflow = 'hidden';
+                
+                this.showCurrentStory();
+                this.createProgressBars();
+                this.startStoryTimer();
+                this.updateNavigationButtons();
+            }
+            
+            closeStoryViewer() {
+                this.isViewerOpen = false;
+                this.elements.storyViewer.classList.remove('active');
+                document.body.style.overflow = '';
+                this.clearTimers();
+            }
+            
+            showCurrentStory() {
+                if (this.currentStoryIndex >= this.stories.length) {
+                    this.closeStoryViewer();
+                    return;
+                }
+                
+                const story = this.stories[this.currentStoryIndex];
+                this.elements.storyImage.src = story.image;
+                this.elements.storyTime.textContent = TimeUtils.formatRelativeTime(story.timestamp);
+                
+                this.updateProgressBars();
+                this.updateNavigationButtons();
+            }
+            
+            createProgressBars() {
+                this.elements.progressContainer.innerHTML = '';
+                
+                this.stories.forEach((_, index) => {
+                    const progressBar = document.createElement('div');
+                    progressBar.className = 'progress-bar';
+                    progressBar.innerHTML = '<div class="progress-fill"></div>';
+                    this.elements.progressContainer.appendChild(progressBar);
+                });
+            }
+            
+            updateProgressBars() {
+                const progressBars = this.elements.progressContainer.querySelectorAll('.progress-bar');
+                
+                progressBars.forEach((bar, index) => {
+                    const fill = bar.querySelector('.progress-fill');
+                    if (index < this.currentStoryIndex) {
+                        fill.style.width = '100%';
+                        fill.style.transition = 'none';
+                    } else if (index === this.currentStoryIndex) {
+                        fill.style.width = '0%';
+                        fill.style.transition = 'none';
+                    } else {
+                        fill.style.width = '0%';
+                        fill.style.transition = 'none';
+                    }
+                });
+            }
+            
+            updateNavigationButtons() {
+                this.elements.prevBtn.style.display = this.currentStoryIndex > 0 ? 'block' : 'none';
+                this.elements.nextBtn.style.display = this.currentStoryIndex < this.stories.length - 1 ? 'block' : 'none';
+            }
+            
+            startStoryTimer() {
+                this.clearTimers();
+                
+                const duration = 5000; // 5 seconds
+                const progressFill = this.elements.progressContainer
+                    .children[this.currentStoryIndex]?.querySelector('.progress-fill');
+                
+                if (progressFill) {
+                    progressFill.style.transition = `width ${duration}ms linear`;
+                    progressFill.style.width = '100%';
+                }
+                
+                this.storyTimer = setTimeout(() => {
+                    this.showNextStory();
+                }, duration);
+            }
+            
+            showNextStory() {
+                if (this.currentStoryIndex < this.stories.length - 1) {
+                    this.currentStoryIndex++;
+                    this.showCurrentStory();
+                    this.startStoryTimer();
+                } else {
+                    this.closeStoryViewer();
+                }
+            }
+            
+            showPreviousStory() {
+                if (this.currentStoryIndex > 0) {
+                    this.currentStoryIndex--;
+                    this.showCurrentStory();
+                    this.startStoryTimer();
+                }
+            }
+            
+            clearTimers() {
+                if (this.storyTimer) {
+                    clearTimeout(this.storyTimer);
+                    this.storyTimer = null;
+                }
+            }
+            
+            handleKeyPress(event) {
+                if (!this.isViewerOpen) return;
+                
+                switch (event.key) {
+                    case 'Escape':
+                        this.closeStoryViewer();
+                        break;
+                    case 'ArrowRight':
+                    case ' ':
+                        event.preventDefault();
+                        this.showNextStory();
+                        break;
+                    case 'ArrowLeft':
+                        event.preventDefault();
+                        this.showPreviousStory();
+                        break;
+                }
+            }
+            
+            startExpiryTimer() {
+                setInterval(() => {
+                    const beforeCount = this.stories.length;
+                    this.stories = StorageUtils.getStories();
+                    
+                    if (this.stories.length !== beforeCount) {
+                        this.renderStories();
+                        
+                        if (this.isViewerOpen && this.currentStoryIndex >= this.stories.length) {
+                            this.closeStoryViewer();
+                        }
+                    }
+                }, 60000); // Check every minute
+            }
+            
+            showNotification(message, type = 'info') {
+                const notification = document.createElement('div');
+                notification.className = `notification ${type}`;
+                notification.textContent = message;
+                
+                document.body.appendChild(notification);
+                
+                setTimeout(() => {
+                    notification.classList.add('hide');
+                    setTimeout(() => notification.remove(), 300);
+                }, 3000);
+            }
+        }
+
+        // Initialize the app when DOM is loaded
+        document.addEventListener('DOMContentLoaded', () => {
+            new StoryApp();
+        });
+    </script>
+</body>
+                </html>
